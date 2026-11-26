@@ -179,6 +179,13 @@ bool AcceleratorFilter::onKey(input::Timestamp timestamp, uint32_t evdevCode, bo
 
     // Recorded first, so the history sees the key whatever happens to it afterwards.
     m_controller->history()->storeCurrentAccelerator(accelerator);
+
+    // A drag holding the keys lets only the application switcher through, so the
+    // items can be carried to another application.
+    input::Seat *dragSeat = m_windowManager ? m_windowManager->seat() : nullptr;
+    if (dragSeat && dragSeat->drag()->grabsInput())
+        return onKeyDuringDrag(accelerator, pressed);
+
     m_controller->launchpadStateMachine()->onKey(accelerator.keysym(), pressed);
 
     // The way out of a window holding the pointer or the shortcuts; checked
@@ -215,6 +222,33 @@ bool AcceleratorFilter::onKey(input::Timestamp timestamp, uint32_t evdevCode, bo
         return true;
     }
     return m_next && m_next->onKey(timestamp, evdevCode, pressed);
+}
+
+bool AcceleratorFilter::isCycleAccelerator(const Accelerator &accelerator) const
+{
+    return m_controller->doesAcceleratorMatchAction(accelerator, AcceleratorAction::CycleForwardMru)
+            || m_controller->doesAcceleratorMatchAction(accelerator,
+                                                        AcceleratorAction::CycleBackwardMru);
+}
+
+bool AcceleratorFilter::onKeyDuringDrag(const Accelerator &accelerator, bool pressed)
+{
+    if (!m_windowCycle)
+        return false;
+    if (m_windowCycle->isCycling() && !isCycleAccelerator(accelerator)) {
+        // The modifier's release is still the drag's, which reads the modifiers for its action.
+        if (!pressed && m_cycleModifiers && !(accelerator.modifiers() & m_cycleModifiers)) {
+            m_windowCycle->completeCycling();
+            return false;
+        }
+        return m_windowCycle->onKey(accelerator.keysym(), pressed);
+    }
+    if (!pressed || !isCycleAccelerator(accelerator) || !processAccelerator(accelerator))
+        return false;
+    if (m_windowCycle->isCycling())
+        m_cycleModifiers = accelerator.modifiers() & ~ShiftDown;
+    startRepeat(accelerator);
+    return true;
 }
 
 bool AcceleratorFilter::onSecureKey(input::Timestamp, uint32_t evdevCode, bool pressed)

@@ -9,6 +9,7 @@
 #include "wm/window_cycle_controller.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <utility>
 
@@ -189,8 +190,13 @@ void WindowCycleController::startCycling()
     m_currentIndex = 0;
     m_cycling = true;
     m_pointerOrigin.reset();
-    if (const input::Seat *seat = m_manager->seat())
+    if (input::Seat *seat = m_manager->seat()) {
         m_pointerOrigin = seat->pointerLocation();
+        if (seat->drag()->grabsInput()) {
+            m_dragMoved = seat->drag()->locationChanged.connect(
+                    [this](const base::PointF &location) { onPointerMotion(location); });
+        }
+    }
     m_showTimer.start();
     CF_DEBUG(cfInputTransitions) << "application cycle started over" << m_applications.size()
                                 << "applications";
@@ -223,11 +229,16 @@ void WindowCycleController::step(Direction direction, bool startingCycle)
 void WindowCycleController::stopCycling(bool accept)
 {
     m_cycling = false;
+    m_dragMoved.reset();
     m_showTimer.stop();
     hideView();
     const auto applications = std::exchange(m_applications, {});
-    if (accept && !applications.empty())
+    if (accept && !applications.empty()) {
         switchToApplication(applications[m_currentIndex]);
+        // The drag goes over the window now on top without waiting for the pointer to move.
+        if (input::Seat *seat = m_manager->seat(); seat && seat->drag()->grabsInput())
+            seat->drag()->motion(std::chrono::steady_clock::now(), seat->pointerLocation());
+    }
     CF_DEBUG(cfInputTransitions) << "application cycle" << (accept ? "completed" : "cancelled");
 }
 

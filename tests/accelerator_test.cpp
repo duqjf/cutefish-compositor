@@ -190,11 +190,13 @@ protected:
         filter = std::make_unique<AcceleratorFilter>(controller.get(), seat.xkbTracker(),
                                                      &manager, cycle.get(), &manager);
         input.setEventSink(filter.get());
+        input.setDragKeySink(filter.get());
     }
 
     void TearDown() override
     {
         input.setEventSink(nullptr);
+        input.setDragKeySink(nullptr);
         filter.reset();
         controller.reset();
         teardown.setWindowCycle(nullptr);
@@ -1283,6 +1285,40 @@ TEST_F(AcceleratorTest, NoCycleStartsWhileAWindowIsDragged)
     EXPECT_TRUE(cycle->isCycling());
     release(KEY_LEFTALT);
     EXPECT_EQ(first, manager.activation()->activeWindow());
+}
+
+TEST_F(AcceleratorTest, AltTabSwitchesApplicationsUnderADragThatThenGoesOverTheChosenOne)
+{
+    wm::Window *first = makeWindow(base::Rect(0, 0, 300, 200));
+    wm::Window *second = makeWindow(base::Rect(50, 50, 300, 200));
+    manager.activation()->activate(first);
+    manager.activation()->activate(second);
+    input.onPointerMotionAbsolute(at(++time), base::PointF(100, 100));
+    seat.drag()->start(second->rootSurface(), nullptr, {}, 1, input::LeftButton);
+    ASSERT_TRUE(seat.drag()->grabsInput());
+    ASSERT_EQ(second->rootSurface(), seat.drag()->target());
+
+    // Only the switcher's keys leave the drag; other shortcuts stay with it.
+    chord({KEY_LEFTMETA}, KEY_M);
+    EXPECT_FALSE(second->state()->isMinimized());
+
+    press(KEY_LEFTALT);
+    tap(KEY_TAB);
+    EXPECT_TRUE(cycle->isCycling());
+    tap(KEY_ESC);
+    EXPECT_FALSE(cycle->isCycling());
+    EXPECT_TRUE(seat.drag()->active());
+    tap(KEY_TAB);
+    EXPECT_TRUE(cycle->isCycling());
+    release(KEY_LEFTALT);
+    EXPECT_FALSE(cycle->isCycling());
+    EXPECT_EQ(first, manager.activation()->activeWindow());
+    EXPECT_TRUE(seat.drag()->active());
+    EXPECT_EQ(first->rootSurface(), seat.drag()->target());
+
+    // Without a cycle running, Escape is still the drag's.
+    tap(KEY_ESC);
+    EXPECT_FALSE(seat.drag()->active());
 }
 
 TEST_F(AcceleratorTest, CycleSurvivesAWindowClosingUnderIt)
