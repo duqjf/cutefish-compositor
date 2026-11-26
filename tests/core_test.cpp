@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -153,6 +154,48 @@ TEST(ProcessEnvironmentTest, ChildrenGetTheCurrentEnvironment)
               }),
               0);
     EXPECT_GT(child.size(), 1u);
+}
+
+TEST(CompositorOptionsTest, AddsTheAdministratorsTrustedClients)
+{
+    const std::filesystem::path dir =
+            std::filesystem::temp_directory_path() / ("trusted-clients-" + std::to_string(getpid()));
+    std::filesystem::create_directories(dir);
+    const std::filesystem::path file = dir / "trusted-clients.conf";
+    {
+        std::ofstream out(file);
+        out << "[Clipboard]\nlauncher=/usr/local/bin/launcher\nrelative=bin/nope\n"
+               "[WindowPlacement]\nlauncher=/usr/local/bin/launcher\n";
+    }
+    std::filesystem::permissions(file, std::filesystem::perms::owner_read
+                                               | std::filesystem::perms::owner_write
+                                               | std::filesystem::perms::group_read
+                                               | std::filesystem::perms::others_read);
+
+    auto options = parse({"--clipboard-client", "/a"});
+    ASSERT_TRUE(options);
+    EXPECT_TRUE(core::addTrustedClients(*options, file.string(), false));
+    EXPECT_EQ(options->clipboardClients,
+              (std::vector<std::string> {"/a", "/usr/local/bin/launcher"}));
+    EXPECT_EQ(options->windowPlacementClients,
+              (std::vector<std::string> {"/usr/local/bin/launcher"}));
+    EXPECT_TRUE(options->captureClients.empty());
+
+    // Owned by the user running the test, not root: ignored.
+    auto untouched = parse({});
+    ASSERT_TRUE(untouched);
+    if (getuid() != 0) {
+        EXPECT_FALSE(core::addTrustedClients(*untouched, file.string(), true));
+        EXPECT_TRUE(untouched->clipboardClients.empty());
+    }
+
+    // Others may write it: ignored even without the owner check.
+    std::filesystem::permissions(file, std::filesystem::perms::others_write,
+                                 std::filesystem::perm_options::add);
+    EXPECT_FALSE(core::addTrustedClients(*untouched, file.string(), false));
+
+    EXPECT_FALSE(core::addTrustedClients(*untouched, (dir / "missing.conf").string(), false));
+    std::filesystem::remove_all(dir);
 }
 
 } // namespace
