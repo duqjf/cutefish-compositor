@@ -66,6 +66,9 @@ private:
     bool processAccelerator(const Accelerator &accelerator);
     bool shouldProcessAcceleratorNow(const Accelerator &accelerator) const;
     bool canConsumeSystemKeys() const;
+    bool isCycleAccelerator(const Accelerator &accelerator) const;
+    // Only the application switcher's keys; the rest stay the drag's.
+    bool onKeyDuringDrag(const Accelerator &accelerator, bool pressed);
 
     void startRepeat(const Accelerator &accelerator);
     void stopRepeat();

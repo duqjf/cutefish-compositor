@@ -579,6 +579,16 @@ void InputManager::onKey(Timestamp timestamp, uint32_t physicalCode, bool presse
         return;
     }
     m_secureKeys.erase(evdevCode);
+    // The application switcher still runs under a drag, so the items can go to another application.
+    if (m_seat->drag()->grabsInput() && m_dragKeySink
+        && m_dragKeySink->onKey(timestamp, evdevCode, pressed)) {
+        if (pressed)
+            m_seat->suppressKey(evdevCode);
+        else if (!suppressed)
+            m_seat->dispatchKey(timestamp, evdevCode, false);
+        m_seat->syncKeyboardLocks();
+        return;
+    }
     if (m_seat->drag()->key(evdevCode, pressed)) {
         if (pressed)
             m_seat->suppressKey(evdevCode);

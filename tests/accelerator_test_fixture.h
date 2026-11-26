@@ -195,11 +195,13 @@ protected:
         filter = std::make_unique<AcceleratorFilter>(controller.get(), seat.xkbTracker(),
                                                      &manager, cycle.get(), &manager);
         input.setEventSink(filter.get());
+        input.setDragKeySink(filter.get());
     }
 
     void TearDown() override
     {
         input.setEventSink(nullptr);
+        input.setDragKeySink(nullptr);
         filter.reset();
         controller.reset();
         teardown.setWindowCycle(nullptr);
