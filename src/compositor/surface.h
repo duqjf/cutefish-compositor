@@ -106,6 +106,10 @@ public:
 
     bool skipTaskbar() const { return m_skipTaskbar; }
     void setSkipTaskbar(bool skip);
+
+    // False makes the window never take the keyboard focus (window hints v2).
+    bool acceptsFocus() const { return m_acceptsFocus; }
+    void setAcceptsFocus(bool accepts);
     bool alwaysOnTop() const { return m_level != WindowLevel::Normal; }
     void setAlwaysOnTop(bool alwaysOnTop);
     WindowLevel level() const { return m_level; }
@@ -537,6 +541,7 @@ private:
     std::shared_ptr<MenuModel> m_mainMenu;
     std::shared_ptr<MenuModel> m_dockMenu;
     bool m_skipTaskbar = false;
+    bool m_acceptsFocus = true;
     WindowLevel m_level = WindowLevel::Normal;
     bool m_castsShadow = true;
     float m_shadowOpacity = 1;

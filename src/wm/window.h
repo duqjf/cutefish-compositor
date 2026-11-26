@@ -83,7 +83,8 @@ public:
 
     bool isShellWindow() const { return m_role != WindowRole::Normal; }
 
-    FocusPolicy focusPolicy() const { return m_focusPolicy; }
+    // NoFocus also when the client asked for it through the window hints.
+    FocusPolicy focusPolicy() const;
 
     void setFocusPolicy(FocusPolicy policy) { m_focusPolicy = policy; }
 

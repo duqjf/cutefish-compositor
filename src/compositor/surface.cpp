@@ -1283,6 +1283,14 @@ void Surface::setSkipTaskbar(bool skip)
     notifyWindowHintsChanged();
 }
 
+void Surface::setAcceptsFocus(bool accepts)
+{
+    if (m_acceptsFocus == accepts)
+        return;
+    m_acceptsFocus = accepts;
+    notifyWindowHintsChanged();
+}
+
 void Surface::setAlwaysOnTop(bool alwaysOnTop)
 {
     setLevel(alwaysOnTop ? WindowLevel::Floating : WindowLevel::Normal);
