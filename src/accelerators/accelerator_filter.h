@@ -82,6 +82,8 @@ private:
     input::KeyRepeatSettings m_repeatSettings;
     base::Timer m_repeatTimer;
     Accelerator m_repeatAccelerator;
+    // The key whose press ran a command shortcut; its release is consumed too.
+    uint32_t m_commandKey = 0;
 };
 
 } // namespace cutefish::accelerators

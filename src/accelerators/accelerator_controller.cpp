@@ -7,6 +7,8 @@
 
 #include "accelerators/accelerator_controller.h"
 
+#include "accelerators/command_shortcuts.h"
+
 #include <xkbcommon/xkbcommon-keysyms.h>
 
 #include "accelerators/accelerator_configuration.h"
@@ -75,6 +77,20 @@ void AcceleratorController::onAcceleratorsUpdated()
 bool AcceleratorController::process(const Accelerator &accelerator)
 {
     return m_manager.process(accelerator);
+}
+
+bool AcceleratorController::processCommandShortcut(const Accelerator &accelerator)
+{
+    if (!m_commandShortcuts || accelerator.keyState() != Accelerator::KeyState::Pressed)
+        return false;
+    if (m_preventProcessing || (m_context.session && m_context.session->isBlocked()))
+        return false;
+    const CommandShortcut *shortcut =
+            m_commandShortcuts->find(accelerator.keysym(), accelerator.modifiers());
+    if (!shortcut)
+        return false;
+    m_commandShortcuts->run(*shortcut);
+    return true;
 }
 
 bool AcceleratorController::isReserved(const Accelerator &accelerator) const

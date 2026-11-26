@@ -19,6 +19,7 @@
 #include "accelerators/accelerator_filter.h"
 #include "accelerators/accelerator_service.h"
 #include "accelerators/hot_corner_controller.h"
+#include "accelerators/command_shortcuts.h"
 #include "accelerators/hot_corner_settings.h"
 #include "accelerators/menu_shortcut.h"
 #include "auth/login_sessions.h"
@@ -469,6 +470,21 @@ void CompositorShell::initAccelerators()
             m_acceleratorConfiguration.get(), m_acceleratorController.get(),
             m_seat.xkbTracker());
     m_acceleratorService->registerService();
+
+    if (!m_options.login) {
+        // Applications' own global shortcuts (a launcher's toggle key).
+        m_commandShortcuts = std::make_unique<accelerators::CommandShortcuts>();
+        m_commandShortcuts->setBuiltInOwner(
+                [this](const accelerators::Accelerator &accelerator) -> std::optional<std::string> {
+                    const accelerators::AcceleratorAction *action =
+                            m_acceleratorConfiguration->findAcceleratorAction(accelerator);
+                    if (!action)
+                        return std::nullopt;
+                    return accelerators::acceleratorActionName(*action);
+                });
+        m_commandShortcuts->registerService();
+        m_acceleratorController->setCommandShortcuts(m_commandShortcuts.get());
+    }
 
     if (!m_options.login) {
         m_hotCorners = std::make_unique<accelerators::HotCornerController>(
@@ -1368,6 +1384,7 @@ CompositorShell::~CompositorShell()
     m_acceleratorService.reset();
     m_acceleratorFilter.reset();
     m_acceleratorController.reset();
+    m_commandShortcuts.reset();
     // With input stopped, so what the agent holds is left to the seat's teardown.
     m_computerControlPolicy.setController(nullptr);
     m_computerControlDrawn.reset();

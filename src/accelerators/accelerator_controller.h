@@ -24,6 +24,7 @@
 namespace cutefish::accelerators {
 
 class AcceleratorConfiguration;
+class CommandShortcuts;
 
 class AcceleratorController : public AcceleratorTarget
 {
@@ -53,6 +54,13 @@ public:
 
     // Under the same restrictions as a key bound to `action`.
     bool performActionWithoutKey(AcceleratorAction action);
+
+    // The applications' command shortcuts, run after the built-in actions.
+    void setCommandShortcuts(const CommandShortcuts *shortcuts) { m_commandShortcuts = shortcuts; }
+
+    // Runs the command bound to a pressed key; false when there is none or
+    // processing is blocked (lock screen, a shortcut being recorded).
+    bool processCommandShortcut(const Accelerator &accelerator);
 
     bool doesAcceleratorMatchAction(const Accelerator &accelerator,
                                     AcceleratorAction action) const;
@@ -94,6 +102,7 @@ private:
     std::set<AcceleratorAction> m_repeatableActions;
 
     bool m_preventProcessing = false;
+    const CommandShortcuts *m_commandShortcuts = nullptr;
     base::Subscription m_configurationUpdates;
 };
 

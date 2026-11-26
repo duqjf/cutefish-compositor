@@ -201,6 +201,12 @@ bool AcceleratorFilter::onKey(input::Timestamp timestamp, uint32_t evdevCode, bo
             return true;
     }
 
+    // The client never saw the press that ran a command, so not its release either.
+    if (!pressed && m_commandKey && evdevCode == m_commandKey) {
+        m_commandKey = 0;
+        return true;
+    }
+
     if (processAccelerator(accelerator)) {
         if (m_windowCycle && m_windowCycle->isCycling())
             m_cycleModifiers = accelerator.modifiers() & ~ShiftDown;
@@ -234,7 +240,13 @@ bool AcceleratorFilter::processAccelerator(const Accelerator &accelerator)
     }
     if (!shouldProcessAcceleratorNow(accelerator))
         return false;
-    return m_controller->process(accelerator);
+    if (m_controller->process(accelerator))
+        return true;
+    if (m_controller->processCommandShortcut(accelerator)) {
+        m_commandKey = accelerator.evdevCode();
+        return true;
+    }
+    return false;
 }
 
 bool AcceleratorFilter::canConsumeSystemKeys() const
