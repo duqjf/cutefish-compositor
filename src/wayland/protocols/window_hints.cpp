@@ -243,11 +243,22 @@ void setLevel(wl_client *, wl_resource *resource, wl_resource *surface, uint32_t
     getUserDataAs<compositor::Surface>(surface)->setLevel(value);
 }
 
+void setAcceptsFocus(wl_client *, wl_resource *resource, wl_resource *surface, uint32_t accepts)
+{
+    if (accepts > 1) {
+        wl_resource_post_error(resource, CUTEFISH_WINDOW_HINTS_V1_ERROR_INVALID_VALUE,
+                               "accepts_focus must be zero or one");
+        return;
+    }
+    getUserDataAs<compositor::Surface>(surface)->setAcceptsFocus(accepts != 0);
+}
+
 const struct cutefish_window_hints_v1_interface implementation = {
         destroy, setSkipTaskbar, setAlwaysOnTop, setResizeAnchor,
         setServerResize, setRestoreId, setRestoreSize, setPlacementAnchor,
         unsetPlacementAnchor, setBodyShape, unsetBodyShape, setShadow,
-        setOpacity, hideApplication, setFullscreenBars, setLevel};
+        setOpacity, hideApplication, setFullscreenBars, setLevel,
+        setAcceptsFocus};
 
 void unbind(wl_resource *resource)
 {
@@ -256,9 +267,12 @@ void unbind(wl_resource *resource)
     delete static_cast<Manager *>(wl_resource_get_user_data(resource));
 }
 
-void bind(wl_client *client, void *data, uint32_t, uint32_t id)
+constexpr int kVersion = 2;
+
+void bind(wl_client *client, void *data, uint32_t version, uint32_t id)
 {
-    auto *resource = wl_resource_create(client, &cutefish_window_hints_v1_interface, 1, id);
+    auto *resource = wl_resource_create(client, &cutefish_window_hints_v1_interface,
+                                        std::min<int>(int(version), kVersion), id);
     if (!resource) {
         wl_client_post_no_memory(client);
         return;
@@ -303,7 +317,7 @@ void sendFullscreenReveal(wm::Window *window, int offset, int durationMs)
 wl_global *createWindowHintsGlobal(wl_display *display, wm::WindowManager *windows)
 {
     wl_global *global =
-            wl_global_create(display, &cutefish_window_hints_v1_interface, 1, windows, bind);
+            wl_global_create(display, &cutefish_window_hints_v1_interface, kVersion, windows, bind);
     if (!global || !windows)
         return global;
     auto *watch = new WorkAreaWatch;
