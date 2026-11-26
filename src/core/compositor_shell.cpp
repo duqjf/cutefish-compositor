@@ -128,6 +128,15 @@ std::vector<std::string> withExecutables(std::vector<std::string> builtIn,
     return builtIn;
 }
 
+// The session passes its own trusted clients; the administrator can add more
+// in kTrustedClientsFile. Never for the greeter.
+CompositorOptions withAdministratorTrustedClients(CompositorOptions options)
+{
+    if (!options.login)
+        addTrustedClients(options);
+    return options;
+}
+
 void callAppRuntime(const std::string &method, int64_t pid)
 {
     base::dbus::Connection *bus = base::dbus::Connection::session(mainLoop());
@@ -254,7 +263,7 @@ void CompositorShell::ComputerControlPolicy::onSessionStateChanged(session::Sess
 }
 
 CompositorShell::CompositorShell(const CompositorOptions &options)
-    : m_options(options)
+    : m_options(withAdministratorTrustedClients(options))
     , m_surfaceContainer(
               m_scene.root()->addChild(std::make_unique<scene::Node>("surfaces")))
     , m_inputMethodContainer(m_scene.root()->addChild(

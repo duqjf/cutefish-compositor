@@ -5,8 +5,10 @@
 #include "core/compositor_options.h"
 
 #include <fcntl.h>
+#include <sys/stat.h>
 
 #include "base/command_line.h"
+#include "base/settings.h"
 #include "base/strings.h"
 #include "core/logging.h"
 
@@ -135,6 +137,41 @@ std::vector<std::string> captureExecutables(const CompositorOptions &options)
     std::vector<std::string> executables {CUTEFISH_PORTAL_BACKEND};
     executables.insert(executables.end(), options.captureClients.begin(), options.captureClients.end());
     return executables;
+}
+
+bool addTrustedClients(CompositorOptions &options, const std::string &path, bool requireRootOwner)
+{
+    struct stat info = {};
+    // lstat: a symlink to a root-owned file is not the administrator's list.
+    if (lstat(path.c_str(), &info) != 0)
+        return false;
+    if (!S_ISREG(info.st_mode) || (info.st_mode & (S_IWGRP | S_IWOTH))
+        || (requireRootOwner && info.st_uid != 0)) {
+        CF_WARNING(base::LogCategory::defaultCategory())
+                << "Ignoring" << path << ": it must be a regular file only root can write";
+        return false;
+    }
+
+    const base::Settings settings(path);
+    const std::pair<const char *, std::vector<std::string> *> groups[] = {
+            {"Clipboard", &options.clipboardClients},
+            {"Capture", &options.captureClients},
+            {"ComputerControl", &options.computerControlClients},
+            {"WindowPlacement", &options.windowPlacementClients},
+    };
+    for (const auto &[group, clients] : groups) {
+        for (const std::string &key : settings.childKeys(group)) {
+            const std::string executable = settings.stringValue(std::string(group) + "/" + key);
+            if (executable.empty() || executable.front() != '/') {
+                CF_WARNING(base::LogCategory::defaultCategory())
+                        << "Ignoring trusted client" << key << "in" << path
+                        << ": not an absolute path";
+                continue;
+            }
+            clients->push_back(executable);
+        }
+    }
+    return true;
 }
 
 } // namespace cutefish::core
