@@ -499,6 +499,7 @@ void CompositorShell::initAccelerators()
             m_windowCycle.get(), m_inputManager.eventSink());
     m_acceleratorFilter->setKeyRepeatSettings(m_seat.keyRepeatSettings());
     m_inputManager.setEventSink(m_acceleratorFilter.get());
+    m_inputManager.setDragKeySink(m_acceleratorFilter.get());
 
     m_acceleratorService = std::make_unique<accelerators::AcceleratorService>(
             m_acceleratorConfiguration.get(), m_acceleratorController.get(),
@@ -1415,6 +1416,7 @@ CompositorShell::~CompositorShell()
     m_displayController.reset();
     m_displayDelegate.reset();
     m_inputManager.setEventSink(nullptr);
+    m_inputManager.setDragKeySink(nullptr);
     m_windowDebugService.reset();
     m_applicationsService.reset();
     m_quitAll.reset();
