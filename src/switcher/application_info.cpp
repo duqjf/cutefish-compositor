@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <sys/stat.h>
 
+#include "base/application_bundle.h"
 #include "base/application_registry.h"
 #include "base/file.h"
 #include "base/locale.h"
@@ -101,6 +102,16 @@ std::vector<std::string> desktopFiles(const std::string &directory)
 
 } // namespace
 
+std::string programOfProcess(int64_t pid)
+{
+    if (pid <= 0)
+        return {};
+    const std::optional<std::string> cmdline = base::file::read("/proc/" + std::to_string(pid) + "/cmdline");
+    if (!cmdline)
+        return {};
+    return cmdline->substr(0, cmdline->find('\0'));
+}
+
 ApplicationInfoCache::ApplicationInfoCache()
     : ApplicationInfoCache(base::ApplicationRegistry::desktopPaths())
 {
@@ -135,8 +146,24 @@ void ApplicationInfoCache::refresh()
 }
 
 ApplicationInfo ApplicationInfoCache::lookup(const std::string &applicationId,
-                                             const std::string &fallbackName)
+                                             const std::string &fallbackName,
+                                             const std::string &program)
 {
+    if (const std::string bundle = base::bundle::bundleOfProgram(program); !bundle.empty()) {
+        if (m_stamp < 0)
+            refresh();
+        // Kept apart from application ids, which never start with a slash.
+        if (const ApplicationInfo *cached = m_cache.find(bundle))
+            return *cached;
+        // Only answers are kept: a bundle still being copied in reads again.
+        if (const std::optional<base::DesktopEntry> entry = base::bundle::read(bundle, {})) {
+            ApplicationInfo info;
+            info.name = entry->name;
+            info.icon = entry->icon.empty() ? kFallbackIcon : entry->icon;
+            m_cache.insert(bundle, std::make_unique<ApplicationInfo>(info));
+            return info;
+        }
+    }
     if (applicationId.empty())
         return {fallbackName, kFallbackIcon};
     if (m_stamp < 0)

@@ -18,6 +18,9 @@ namespace cutefish::switcher {
 
 inline const std::string kFallbackIcon = "application-x-desktop";
 
+// The program a process runs, from its command line; empty when /proc cannot say.
+std::string programOfProcess(int64_t pid);
+
 struct ApplicationInfo {
     std::string name;
     // An icon theme name, or an absolute path.
@@ -35,8 +38,11 @@ public:
     // Checked once per list rather than once per entry: it reads each directory's time.
     void refresh();
 
-    // `fallbackName` names an application with no desktop entry.
-    ApplicationInfo lookup(const std::string &applicationId, const std::string &fallbackName);
+    // `fallbackName` names an application with no desktop entry. A `program`
+    // inside an application bundle's Contents/MacOS belongs to that bundle
+    // alone, whatever its id: bundles have no desktop entries of their own.
+    ApplicationInfo lookup(const std::string &applicationId, const std::string &fallbackName,
+                           const std::string &program = {});
 
 private:
     const std::unordered_map<std::string, std::string> &wmClasses();

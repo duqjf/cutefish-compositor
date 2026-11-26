@@ -94,6 +94,34 @@ TEST(SwitcherViewTest, FindsEntriesByIdAndWindowClassAndRemembersMisses)
     EXPECT_EQ(cache.lookup("paint", "x").name, std::string("Paint"));
 }
 
+TEST(SwitcherViewTest, NamesABundlesWindowFromItsInfoPlist)
+{
+    test::TemporaryDirectory applications;
+    test::TemporaryDirectory bundles;
+    ASSERT_TRUE(bundles.write("Term.app/Contents/Info.plist",
+                              "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                              "<plist version=\"1.0\"><dict>"
+                              "<key>CFBundleDisplayName</key><string>Term</string>"
+                              "<key>CFBundleIconFile</key><string>Term</string>"
+                              "<key>CFBundleExecutable</key><string>term</string>"
+                              "</dict></plist>\n"));
+    ASSERT_TRUE(bundles.write("Term.app/Contents/Resources/Term.icns", "icns"));
+    ASSERT_TRUE(bundles.write("Term.app/Contents/MacOS/term", ""));
+    // An id with no desktop entry, as a bundle's windows have.
+    ASSERT_TRUE(applications.write("org.example.Term.desktop",
+                                   "[Desktop Entry]\nType=Application\nName=Other\nIcon=other\n"));
+
+    switcher::ApplicationInfoCache cache({applications.path()});
+    const std::string program = bundles.filePath("Term.app/Contents/MacOS/term");
+    const switcher::ApplicationInfo info = cache.lookup("org.example.Term", "x", program);
+    EXPECT_EQ(info.name, std::string("Term"));
+    EXPECT_EQ(info.icon, bundles.filePath("Term.app/Contents/Resources/Term.icns"));
+    EXPECT_EQ(cache.lookup("org.example.Term", "x", "/usr/bin/term").name, std::string("Other"));
+    EXPECT_EQ(cache.lookup("com.example.Missing", "x",
+                           bundles.filePath("Gone.app/Contents/MacOS/gone")).icon,
+              switcher::kFallbackIcon);
+}
+
 TEST(SwitcherViewTest, DrawsARowCentredOnTheOutputAndFindsItsEntries)
 {
     Desktop desktop;

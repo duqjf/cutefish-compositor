@@ -346,7 +346,8 @@ void SwitcherView::warmNext()
     if (window && !window->skipTaskbar()) {
         m_applications.refresh();
         const ApplicationInfo info =
-                m_applications.lookup(window->applicationId(), window->title());
+                m_applications.lookup(window->applicationId(), window->title(),
+                                       programOfProcess(window->processId()));
         preloadApplicationIcon(info.icon, iconPixels(outputFor({}).second));
     }
     // One window per turn of the event loop, so no frame waits for many.
@@ -374,7 +375,8 @@ void SwitcherView::showWindowCycle(const std::vector<wm::Window *> &entries, int
     m_applications.refresh();
     std::vector<ApplicationInfo> list;
     for (wm::Window *window : entries)
-        list.push_back(m_applications.lookup(window->applicationId(), window->title()));
+        list.push_back(m_applications.lookup(window->applicationId(), window->title(),
+                                             programOfProcess(window->processId())));
     const auto [area, scale] = outputFor(output);
     layout(list, selected, area, scale);
 
