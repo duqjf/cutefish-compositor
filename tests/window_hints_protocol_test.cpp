@@ -56,7 +56,7 @@ protected:
                                 wl_registry_bind(registry, name, &wl_compositor_interface, 4));
                     else if (std::strcmp(interface, "cutefish_window_hints_v1") == 0)
                         self->hints = static_cast<cutefish_window_hints_v1 *>(wl_registry_bind(
-                                registry, name, &cutefish_window_hints_v1_interface, 1));
+                                registry, name, &cutefish_window_hints_v1_interface, 2));
                 },
                 [](void *, wl_registry *, uint32_t) {}};
         wl_registry_add_listener(registry, &listener, this);
@@ -314,6 +314,25 @@ TEST_F(WindowHintsProtocolTest, ShadowIsImmediateAndRejectsOtherValues)
     ASSERT_GE(roundtrip(), 0);
     EXPECT_TRUE(model->castsShadow());
     cutefish_window_hints_v1_set_shadow(hints, surface, 2);
+    EXPECT_LT(roundtrip(), 0);
+    EXPECT_EQ(wl_display_get_protocol_error(client, nullptr, nullptr),
+              CUTEFISH_WINDOW_HINTS_V1_ERROR_INVALID_VALUE);
+    wl_surface_destroy(surface);
+}
+
+TEST_F(WindowHintsProtocolTest, AcceptsFocusIsImmediateAndRejectsOtherValues)
+{
+    auto *surface = wl_compositor_create_surface(clientCompositor);
+    ASSERT_GE(roundtrip(), 0);
+    auto *model = compositor.surfaces().front();
+    EXPECT_TRUE(model->acceptsFocus());
+    cutefish_window_hints_v1_set_accepts_focus(hints, surface, 0);
+    ASSERT_GE(roundtrip(), 0);
+    EXPECT_FALSE(model->acceptsFocus());
+    cutefish_window_hints_v1_set_accepts_focus(hints, surface, 1);
+    ASSERT_GE(roundtrip(), 0);
+    EXPECT_TRUE(model->acceptsFocus());
+    cutefish_window_hints_v1_set_accepts_focus(hints, surface, 2);
     EXPECT_LT(roundtrip(), 0);
     EXPECT_EQ(wl_display_get_protocol_error(client, nullptr, nullptr),
               CUTEFISH_WINDOW_HINTS_V1_ERROR_INVALID_VALUE);

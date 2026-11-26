@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="cutefish_window_hints_v1">
-  <interface name="cutefish_window_hints_v1" version="1">
+  <interface name="cutefish_window_hints_v1" version="2">
     <description summary="per-surface application presentation hints">
       Clients may set hints only on their own surfaces. Hints are immediate
       metadata, independent of wl_surface.commit, and persist until replaced
@@ -223,6 +223,20 @@
       </description>
       <arg name="surface" type="object" interface="wl_surface"/>
       <arg name="level" type="uint" enum="level"/>
+    </request>
+    <request name="set_accepts_focus" since="2">
+      <description summary="whether the window takes the keyboard focus">
+        With accepts 0 the compositor never activates the window: mapping it,
+        clicking it or cycling windows leaves the keyboard focus where it was,
+        and the window is left out of the most recently used order, as for a
+        notification. Meant for transient overlays such as a toast that must
+        not take the keys from the window the user is typing in. accepts 1
+        is the default. Applies at once and persists until replaced; a value
+        other than 0 or 1 is an invalid_value error. It lowers what the
+        client may do and grants nothing.
+      </description>
+      <arg name="surface" type="object" interface="wl_surface"/>
+      <arg name="accepts" type="uint"/>
     </request>
     <event name="interactive_resize">
       <description summary="an interactive resize started or ended">

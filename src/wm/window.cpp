@@ -492,6 +492,13 @@ void Window::setAlwaysOnTop(bool alwaysOnTop)
         m_manager->onWindowStackingChanged(this);
 }
 
+FocusPolicy Window::focusPolicy() const
+{
+    if (m_rootSurface && !m_rootSurface->acceptsFocus())
+        return FocusPolicy::NoFocus;
+    return m_focusPolicy;
+}
+
 bool Window::isActive() const
 {
     return m_active;
