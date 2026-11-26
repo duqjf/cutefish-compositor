@@ -68,6 +68,9 @@ public:
 
     EventSink *eventSink() const { return m_eventSink; }
 
+    // Offered the keys a drag holding the input would take, ahead of it; may be null.
+    void setDragKeySink(EventSink *sink) { m_dragKeySink = sink; }
+
     void setGestureFilter(GestureFilter *filter) { m_gestureFilter = filter; }
 
     // Takes Control+Alt+F1..F12 by their physical keys, whatever the
@@ -151,6 +154,7 @@ private:
     display::DisplayManager *m_displayManager = nullptr;
     Seat *m_seat = nullptr;
     EventSink *m_eventSink = nullptr;
+    EventSink *m_dragKeySink = nullptr;
     GestureFilter *m_gestureFilter = nullptr;
     bool m_gestureClaimed = false;
     std::set<uint32_t> m_secureKeys;

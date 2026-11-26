@@ -102,6 +102,8 @@ private:
     int m_currentIndex = 0;
     bool m_viewShown = false;
     std::optional<base::PointF> m_pointerOrigin;
+    // A drag holds the pointer, so its moves stand in for the pointer's.
+    base::Subscription m_dragMoved;
 };
 
 } // namespace cutefish::wm
