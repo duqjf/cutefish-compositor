@@ -65,6 +65,16 @@ bool isKeyAllowed(uint32_t keysym)
     }
 }
 
+// Control+Alt+F1..F12 switches virtual terminals: the input manager takes
+// these keys before any accelerator, so a command on them would never run.
+bool isReservedBySession(uint32_t keysym, uint32_t modifiers)
+{
+    if (keysym >= XKB_KEY_XF86Switch_VT_1 && keysym <= XKB_KEY_XF86Switch_VT_12)
+        return true;
+    return keysym >= XKB_KEY_F1 && keysym <= XKB_KEY_F12
+            && (modifiers & (ControlDown | AltDown)) == (ControlDown | AltDown);
+}
+
 std::string result(const char *name, const char *conflictKey = nullptr,
                    const std::string &conflict = {})
 {
@@ -103,6 +113,11 @@ void CommandShortcuts::load()
         }
         shortcut.keysym = uint32_t(keysym);
         shortcut.modifiers = uint32_t(modifiers) & kShortcutModifiers;
+        if (isReservedBySession(shortcut.keysym, shortcut.modifiers)) {
+            CF_WARNING(cfInput) << "Ignoring the command shortcut" << name
+                                << "on a virtual terminal key";
+            continue;
+        }
         m_shortcuts.push_back(std::move(shortcut));
     }
 }
@@ -193,6 +208,8 @@ std::string CommandShortcuts::setShortcut(const std::string &name,
     if (!isKeyAllowed(keysym))
         return result("KeyNotAllowed");
     modifiers &= kShortcutModifiers;
+    if (isReservedBySession(keysym, modifiers))
+        return result("ReservedKey");
     // Shift alone would take a character from every text field; a function
     // key types none.
     if (!(modifiers & (ControlDown | AltDown | MetaDown)) && !isFunctionKey(keysym))

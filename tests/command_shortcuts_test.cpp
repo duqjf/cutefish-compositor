@@ -81,6 +81,14 @@ TEST(CommandShortcutsTest, RejectsWhatCannotBeAShortcut)
               "MissingModifier");
     EXPECT_EQ(resultOf(shortcuts.setShortcut("x", kToggle, XKB_KEY_Alt_L, AltDown)),
               "KeyNotAllowed");
+    // Control+Alt+F1..F12 switches virtual terminals before any accelerator.
+    EXPECT_EQ(resultOf(shortcuts.setShortcut("x", kToggle, XKB_KEY_F3, ControlDown | AltDown)),
+              "ReservedKey");
+    EXPECT_EQ(resultOf(shortcuts.setShortcut("x", kToggle, XKB_KEY_F12,
+                                             ControlDown | AltDown | ShiftDown)),
+              "ReservedKey");
+    EXPECT_EQ(resultOf(shortcuts.setShortcut("x", kToggle, XKB_KEY_XF86Switch_VT_2, NoModifier)),
+              "ReservedKey");
     EXPECT_TRUE(shortcuts.shortcuts().empty());
     // A function key needs no modifier.
     EXPECT_EQ(resultOf(shortcuts.setShortcut("x", kToggle, XKB_KEY_F5, NoModifier)), "Success");

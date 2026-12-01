@@ -65,9 +65,10 @@ public:
     bool run(const CommandShortcut &shortcut) const;
 
     // Adds or replaces `name`. Answers {"result": "Success" | "InvalidName" |
-    // "InvalidCommand" | "KeyNotAllowed" | "MissingModifier" | "Conflict"},
-    // with "conflictAction" (a built-in action) or "conflictShortcut" (another
-    // command shortcut) for a conflict.
+    // "InvalidCommand" | "KeyNotAllowed" | "MissingModifier" | "ReservedKey" |
+    // "Conflict"}, with "conflictAction" (a built-in action) or
+    // "conflictShortcut" (another command shortcut) for a conflict.
+    // "ReservedKey" is Control+Alt+F1..F12, which switches virtual terminals.
     std::string setShortcut(const std::string &name, const std::vector<std::string> &command,
                             uint32_t keysym, uint32_t modifiers);
     bool removeShortcut(const std::string &name);
