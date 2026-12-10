@@ -62,16 +62,29 @@ WaylandSeat *&menuSeat()
     return seat;
 }
 
-// A serial for the choice, which the client may spend on the selection as
-// on a key press; the menu took the focus, so its older serials are gone.
-uint32_t choiceSerial(wl_client *client)
+// A serial for the choice, which the client may spend as on a key press: on
+// the selection, and on an xdg_activation token, so a choice such as a window
+// in its Window menu can bring that window forward. The menu took the focus,
+// so its older serials are gone.
+uint32_t choiceSerial(wl_resource *item)
 {
     WaylandSeat *seat = menuSeat();
     if (!seat)
         return 0;
+    wl_client *client = wl_resource_get_client(item);
     const uint32_t serial = seat->serialTracker->nextSerial(SerialTracker::OTHER_EVENT);
     seat->seat->selection()->recordSerial(client, serial);
     seat->seat->primarySelection()->recordSerial(client, serial);
+    // Held against the client's wl_seat when it has one: an application may
+    // rebuild its menus, destroying the item, before it asks for the token.
+    wl_resource *recipient = item;
+    for (wl_resource *resource : seat->resources) {
+        if (wl_resource_get_client(resource) == client) {
+            recipient = resource;
+            break;
+        }
+    }
+    seat->serialTracker->recordActivationSerial(serial, recipient);
     return serial;
 }
 
@@ -219,7 +232,7 @@ public:
         if (id != 0 && it != itemsById().end()) {
             wl_resource *resource = it->second->resource();
             wl_client *client = wl_resource_get_client(resource);
-            cutefish_menu_item_v1_send_activated(resource, choiceSerial(client));
+            cutefish_menu_item_v1_send_activated(resource, choiceSerial(resource));
             wl_client_flush(client);
         }
     }
