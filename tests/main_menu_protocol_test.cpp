@@ -198,6 +198,8 @@ protected:
         return found;
     }
 
+    wl_client *serverClient = nullptr;
+
     void check(std::function<void()> body)
     {
         std::promise<void> done;
@@ -223,7 +225,8 @@ protected:
 
         int fds[2];
         ASSERT_EQ(0, socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, fds));
-        ASSERT_TRUE(wl_client_create(server.display(), fds[0]));
+        serverClient = wl_client_create(server.display(), fds[0]);
+        ASSERT_TRUE(serverClient);
 
         std::atomic<bool> done = false;
         std::thread client([&] {
@@ -304,6 +307,12 @@ TEST_F(MainMenuProtocolTest, AWindowsMainMenuIsItsSurfacesModel)
         EXPECT_EQ(1, quit->activated);
         EXPECT_NE(0u, quit->serial);
         EXPECT_EQ(1, applicationMenu->closed);
+        // The choice's serial is the client's to spend on an activation
+        // token, once, as a key press's is.
+        check([&] {
+            EXPECT_TRUE(server.serialTracker()->consumeActivationSerial(quit->serial, serverClient));
+            EXPECT_FALSE(server.serialTracker()->consumeActivationSerial(quit->serial, serverClient));
+        });
 
         std::vector<int32_t> updated;
         std::vector<int32_t> changed;
